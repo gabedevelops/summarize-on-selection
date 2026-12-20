@@ -8,7 +8,7 @@ import { geminiAdapter } from './gemini';
 
 const openrouterHeaders = {
   'HTTP-Referer': 'https://github.com/Belagum/summarize-on-select',
-  'X-Title': 'Summarize On Select',
+  'X-Title': 'Summarize On Selection',
 };
 
 export const ADAPTERS: Record<ProviderId, ProviderAdapter> = {

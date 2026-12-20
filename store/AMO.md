@@ -2,7 +2,7 @@
 
 ## Name
 
-Summarize On Select
+Summarize On Selection
 
 ## Summary
 
@@ -10,7 +10,7 @@ Select text or a whole page, open an overlay, then summarize with your own AI mo
 
 ## Description
 
-Summarize On Select puts a summary on the page you are already reading.
+Summarize On Selection puts a summary on the page you are already reading.
 
 Select text and press the floating button, use Alt+N, or right-click **Summarize selection**. To summarize the current page, right-click **Summarize this page**. The overlay opens first and shows the model that will be used. Nothing is sent until you press **Summarize**.
 

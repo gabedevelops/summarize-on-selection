@@ -46,7 +46,7 @@ const EN = {
   pp_shortcuts: 'Keyboard shortcuts',
   pp_hint: 'Select text and press',
   // options
-  op_title: 'Summarize On Select — Settings',
+  op_title: 'Summarize On Selection — Settings',
   op_provider: 'Provider',
   op_model: 'Model',
   op_custom_model: 'Custom model…',
@@ -123,7 +123,7 @@ const RU: Record<StringKey, string> = {
   pp_settings: 'Настройки',
   pp_shortcuts: 'Горячие клавиши',
   pp_hint: 'Выделите текст и нажмите',
-  op_title: 'Summarize On Select — настройки',
+  op_title: 'Summarize On Selection — настройки',
   op_provider: 'Провайдер',
   op_model: 'Модель',
   op_custom_model: 'Своя модель…',

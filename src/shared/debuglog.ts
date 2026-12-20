@@ -57,5 +57,5 @@ export function envHeader(): string {
     /* not in extension context */
   }
   const ua = globalThis.navigator?.userAgent ?? 'unknown';
-  return `Summarize On Select v${version}\nUA: ${ua}\nTime: ${new Date().toISOString()}`;
+  return `Summarize On Selection v${version}\nUA: ${ua}\nTime: ${new Date().toISOString()}`;
 }

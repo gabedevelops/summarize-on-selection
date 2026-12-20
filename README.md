@@ -1,4 +1,4 @@
-# Summarize On Select
+# Summarize On Selection
 
 Firefox and Chrome extension by Gabe Vaskevich (`personal@gabevaskevich.com`). Select text, or summarize the whole page, then read the result in an overlay and ask follow-up questions.
 

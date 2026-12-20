@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Summarize On Select",
-  "version": "2.3.0",
+  "name": "Summarize On Selection",
+  "version": "2.3.1",
   "description": "Select text or a whole page, summarize it with your own AI model, then ask follow-up questions in an in-page overlay.",
   "author": "Gabe Vaskevich",
   "browser_specific_settings": {
@@ -35,7 +35,7 @@
   ],
   "options_ui": { "page": "options.html", "open_in_tab": true },
   "action": {
-    "default_title": "Summarize On Select",
+    "default_title": "Summarize On Selection",
     "default_popup": "popup.html",
     "default_icon": { "16": "icons/icon-16.png", "32": "icons/icon-32.png" }
   },

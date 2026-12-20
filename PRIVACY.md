@@ -1,6 +1,6 @@
 # Privacy
 
-Summarize On Select is maintained by Gabe Vaskevich (`personal@gabevaskevich.com`).
+Summarize On Selection is maintained by Gabe Vaskevich (`personal@gabevaskevich.com`).
 
 ## What the extension does with your data
 
