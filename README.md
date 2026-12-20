@@ -2,7 +2,7 @@
 
 Firefox and Chrome extension by Gabe Vaskevich (`personal@gabevaskevich.com`). Select text, or summarize the whole page, then read the result in an overlay and ask follow-up questions.
 
-This repository is a maintained fork of [Belagum/summarize-on-select](https://github.com/Belagum/summarize-on-select). Public source: [github.com/gabedevelops/summarize-on-select](https://github.com/gabedevelops/summarize-on-select).
+This repository is a maintained fork of [Belagum/summarize-on-select](https://github.com/Belagum/summarize-on-select). Public source: [github.com/gabedevelops/summarize-on-selection](https://github.com/gabedevelops/summarize-on-selection).
 
 ## What it does
 
@@ -17,7 +17,7 @@ Supported providers: OpenAI, Anthropic Claude, Google Gemini, DeepSeek, Qwen, xA
 
 API keys stay in local browser storage and are sent only to the provider you configured. The extension has no developer backend and does not log API keys.
 
-Read [PRIVACY.md](PRIVACY.md) for the full policy: [github.com/gabedevelops/summarize-on-select/blob/main/PRIVACY.md](https://github.com/gabedevelops/summarize-on-select/blob/main/PRIVACY.md).
+Read [PRIVACY.md](PRIVACY.md) for the full policy: [github.com/gabedevelops/summarize-on-selection/blob/main/PRIVACY.md](https://github.com/gabedevelops/summarize-on-selection/blob/main/PRIVACY.md).
 
 ### How to verify that keys are not logged
 

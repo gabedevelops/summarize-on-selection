@@ -25,4 +25,4 @@ The diagnostic log records the provider, model, request URL, HTTP status, and er
 
 ## Contact
 
-Open an issue at [github.com/gabedevelops/summarize-on-select/issues](https://github.com/gabedevelops/summarize-on-select/issues), or email `personal@gabevaskevich.com`.
+Open an issue at [github.com/gabedevelops/summarize-on-selection/issues](https://github.com/gabedevelops/summarize-on-selection/issues), or email `personal@gabevaskevich.com`.

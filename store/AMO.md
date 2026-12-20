@@ -18,7 +18,7 @@ The overlay shows the source text, optional model reasoning, and the streamed su
 
 You bring your own API key. Supported providers include OpenAI, Anthropic Claude, Google Gemini, DeepSeek, Qwen, xAI Grok, Mistral, OpenRouter, and any OpenAI-compatible custom endpoint. Keys stay in local browser storage and are sent only to the provider you chose.
 
-This extension does not run a developer server and does not log API keys. The public source and a verification guide are at https://github.com/gabedevelops/summarize-on-select and in PRIVACY.md.
+This extension does not run a developer server and does not log API keys. The public source and a verification guide are at https://github.com/gabedevelops/summarize-on-selection and in PRIVACY.md.
 
 ## Categories
 
@@ -34,4 +34,4 @@ Apache License 2.0
 
 ## Privacy policy
 
-https://github.com/gabedevelops/summarize-on-select/blob/main/PRIVACY.md
+https://github.com/gabedevelops/summarize-on-selection/blob/main/PRIVACY.md
