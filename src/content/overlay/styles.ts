@@ -17,14 +17,16 @@ export const OVERLAY_CSS = `
   --shadow: 0 8px 30px rgba(0,0,0,.5);
 }
 .sos-card {
+  position: relative;
   width: min(460px, calc(100vw - 24px));
   max-height: min(72vh, 680px);
   display: flex; flex-direction: column;
   background: var(--bg); color: var(--fg);
   border: 1px solid var(--border); border-radius: 12px;
-  box-shadow: var(--shadow); overflow: hidden;
+  box-shadow: var(--shadow); overflow: visible;
 }
-.sos-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border); }
+.sos-head { display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-bottom: 1px solid var(--border); cursor: move; user-select: none; }
+.sos-head .sos-close { cursor: pointer; }
 .sos-title { font-weight: 600; }
 .sos-model { font-size: 11px; color: var(--muted); background: var(--chip); padding: 2px 8px; border-radius: 999px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 220px; }
 .sos-spacer { flex: 1; }
@@ -33,14 +35,15 @@ export const OVERLAY_CSS = `
 .sos-status .dot:nth-child(2) { animation-delay: .2s; }
 .sos-status .dot:nth-child(3) { animation-delay: .4s; }
 @keyframes sos-bounce { 0%,60%,100% { transform: translateY(0); opacity:.5 } 30% { transform: translateY(-4px); opacity:1 } }
+.sos-folds-wrap { position: relative; z-index: 3; }
 .sos-folds { display: flex; gap: 6px; padding: 8px 12px 0; flex-wrap: wrap; }
-.sos-folds details { flex: 1 1 140px; min-width: 120px; border: 1px solid var(--border); border-radius: 8px; background: var(--chip); }
-.sos-folds summary { cursor: pointer; padding: 5px 8px; font-size: 12px; color: var(--muted); list-style: none; }
-.sos-folds summary::-webkit-details-marker { display: none; }
-.sos-folds summary::after { content: "▾"; float: right; opacity: .7; }
-.sos-folds details[open] summary::after { content: "▴"; }
-.sos-source-body, .sos-reason-body { padding: 0 8px 8px; font-size: 12px; color: var(--muted); white-space: pre-wrap; max-height: 120px; overflow: auto; }
-.sos-body { padding: 12px; overflow: auto; white-space: normal; word-break: break-word; }
+.sos-fold { flex: 1 1 140px; min-width: 120px; border: 1px solid var(--border); border-radius: 8px; background: var(--chip); cursor: pointer; padding: 5px 8px; font: inherit; font-size: 12px; color: var(--muted); text-align: left; }
+.sos-fold::after { content: "▾"; float: right; opacity: .7; }
+.sos-fold[aria-expanded="true"]::after { content: "▴"; }
+.sos-fold-panel { position: absolute; left: 12px; right: 12px; top: calc(100% + 4px); z-index: 4; max-height: 180px; overflow: auto; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg); box-shadow: var(--shadow); }
+.sos-source-body, .sos-reason-body { font-size: 12px; color: var(--muted); white-space: pre-wrap; }
+.sos-thread { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; }
+.sos-body { padding: 12px; white-space: normal; word-break: break-word; }
 .sos-body.sos-idle { color: var(--muted); }
 .sos-body p { margin: 0 0 8px; }
 .sos-body ul, .sos-body ol { margin: 0 0 8px; padding-left: 20px; }
@@ -51,15 +54,16 @@ export const OVERLAY_CSS = `
 .sos-body pre code { background: none; padding: 0; }
 .sos-body a { color: var(--accent); }
 .sos-error { margin: 12px; padding: 8px 10px; border-radius: 8px; background: var(--err-bg); color: var(--err-fg); }
-.sos-chat { border-top: 1px solid var(--border); }
-.sos-chat-log { max-height: 180px; overflow: auto; padding: 8px 12px; display: flex; flex-direction: column; gap: 8px; }
+.sos-chat { padding: 0; }
+.sos-chat-log { display: flex; flex-direction: column; gap: 10px; }
+.sos-chat-log:not(:empty) { padding: 0 12px 12px; }
 .sos-turn { display: flex; flex-direction: column; gap: 4px; }
-.sos-turn-text { padding: 6px 8px; border-radius: 8px; white-space: pre-wrap; word-break: break-word; }
-.sos-turn-user .sos-turn-text { background: var(--chip); outline: none; }
-.sos-turn-assistant .sos-turn-text { background: transparent; padding-left: 0; }
+.sos-turn-text { white-space: pre-wrap; word-break: break-word; }
+.sos-turn-user .sos-turn-text { color: var(--fg); font-weight: 600; }
+.sos-turn-assistant .sos-turn-text { color: var(--fg); }
 .sos-turn-actions { display: flex; gap: 6px; }
 .sos-edit, .sos-resend { align-self: flex-start; font-size: 12px; padding: 3px 8px; }
-.sos-composer { display: flex; gap: 8px; align-items: flex-end; padding: 8px 12px; border-top: 1px solid var(--border); }
+.sos-composer { display: flex; gap: 8px; align-items: flex-end; padding: 8px 12px 10px; }
 .sos-chat-input { flex: 1; resize: vertical; min-height: 40px; max-height: 96px; font: inherit; color: var(--fg); background: var(--bg); border: 1px solid var(--border); border-radius: 8px; padding: 6px 8px; }
 .sos-foot { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-top: 1px solid var(--border); flex-wrap: wrap; }
 .sos-btn { font: inherit; font-size: 13px; cursor: pointer; border: 1px solid var(--border); background: var(--bg); color: var(--fg); border-radius: 8px; padding: 6px 12px; }

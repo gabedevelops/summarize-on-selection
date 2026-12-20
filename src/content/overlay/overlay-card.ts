@@ -5,7 +5,7 @@ import { t } from '../../shared/i18n';
 import type { ChatTurn } from '../../providers/types';
 import type { ErrorCode } from '../../shared/messages';
 import { OVERLAY_CSS, applyStyles } from './styles';
-import { placeCard, shouldPlaceAbove } from './position';
+import { clampCard, placeCard, shouldPlaceAbove } from './position';
 import { renderMarkdown } from './markdown';
 
 export interface OverlayCallbacks {
@@ -26,14 +26,22 @@ const SKELETON = `
       <span class="sos-status"></span>
       <button class="sos-icon sos-close" type="button">×</button>
     </div>
-    <div class="sos-folds">
-      <details class="sos-source" hidden><summary></summary><div class="sos-source-body"></div></details>
-      <details class="sos-reason" hidden><summary></summary><div class="sos-reason-body"></div></details>
+    <div class="sos-folds-wrap">
+      <div class="sos-folds">
+        <button class="sos-fold sos-source" type="button" hidden aria-expanded="false"></button>
+        <button class="sos-fold sos-reason" type="button" hidden aria-expanded="false"></button>
+      </div>
+      <div class="sos-fold-panel" hidden>
+        <div class="sos-source-body"></div>
+        <div class="sos-reason-body" hidden></div>
+      </div>
     </div>
-    <div class="sos-body" aria-live="polite"></div>
-    <div class="sos-error" hidden></div>
-    <div class="sos-chat" hidden>
-      <div class="sos-chat-log"></div>
+    <div class="sos-thread">
+      <div class="sos-body" aria-live="polite"></div>
+      <div class="sos-error" hidden></div>
+      <div class="sos-chat">
+        <div class="sos-chat-log"></div>
+      </div>
     </div>
     <div class="sos-composer" hidden>
       <textarea class="sos-chat-input" rows="2"></textarea>
@@ -61,6 +69,9 @@ export class OverlayCard {
   private workingShown = false;
   private placeAbove = false;
   private rafPending = false;
+  private dragged = false;
+  private dragOrigin: { x: number; y: number; left: number; top: number } | null = null;
+  private openFold: 'source' | 'reason' | null = null;
   private busy = false;
   private chatMode = false;
   private turns: ChatTurn[] = [];
@@ -83,16 +94,19 @@ export class OverlayCard {
     (q('.sos-root') as HTMLElement).setAttribute('dir', dir);
     this.el = {
       card: q('.sos-card'),
+      head: q('.sos-head'),
+      thread: q('.sos-thread'),
+      foldPanel: q('.sos-fold-panel'),
       title: q('.sos-title'),
       model: q('.sos-model'),
       status: q('.sos-status'),
       body: q('.sos-body'),
       reason: q('.sos-reason'),
-      reasonSummary: q('.sos-reason summary'),
+      reasonSummary: q('.sos-reason'),
       reasonBody: q('.sos-reason-body'),
       error: q('.sos-error'),
       source: q('.sos-source'),
-      sourceSummary: q('.sos-source summary'),
+      sourceSummary: q('.sos-source'),
       sourceBody: q('.sos-source-body'),
       chat: q('.sos-chat'),
       chatLog: q('.sos-chat-log'),
@@ -125,6 +139,8 @@ export class OverlayCard {
     this.el.settings!.addEventListener('click', () => this.cb.onOpenSettings());
     this.el.copy!.addEventListener('click', () => this.copyText());
     this.el.logs!.addEventListener('click', () => this.copyLogs());
+    this.el.sourceSummary!.addEventListener('click', () => this.toggleFold('source'));
+    this.el.reasonSummary!.addEventListener('click', () => this.toggleFold('reason'));
     this.el.chatSend!.addEventListener('click', () => this.submitChat());
     this.el.chatInput!.addEventListener('keydown', (e) => {
       const key = e as KeyboardEvent;
@@ -137,6 +153,9 @@ export class OverlayCard {
     this.onKeydown = this.onKeydown.bind(this);
     this.onResize = this.onResize.bind(this);
     this.onDocMouseDown = this.onDocMouseDown.bind(this);
+    this.onDragMove = this.onDragMove.bind(this);
+    this.onDragEnd = this.onDragEnd.bind(this);
+    this.el.head!.addEventListener('mousedown', (e) => this.onHeadMouseDown(e as MouseEvent));
   }
 
   mount(rect: DOMRect | null): void {
@@ -160,7 +179,8 @@ export class OverlayCard {
     this.el.regen!.hidden = true;
     this.el.copy!.hidden = true;
     this.el.composer!.hidden = true;
-    this.el.chat!.hidden = true;
+    this.el.chatLog!.textContent = '';
+    this.closeFold();
     this.setLoading(false);
   }
 
@@ -176,7 +196,27 @@ export class OverlayCard {
   setSource(text: string): void {
     this.el.sourceBody!.textContent = text;
     this.el.source!.hidden = false;
-    this.el.reason!.hidden = false;
+  }
+
+  private toggleFold(which: 'source' | 'reason'): void {
+    if (this.openFold === which) this.closeFold();
+    else this.openFoldPanel(which);
+  }
+
+  private openFoldPanel(which: 'source' | 'reason'): void {
+    this.openFold = which;
+    this.el.foldPanel!.hidden = false;
+    this.el.sourceBody!.hidden = which !== 'source';
+    this.el.reasonBody!.hidden = which !== 'reason';
+    this.el.sourceSummary!.setAttribute('aria-expanded', which === 'source' ? 'true' : 'false');
+    this.el.reasonSummary!.setAttribute('aria-expanded', which === 'reason' ? 'true' : 'false');
+  }
+
+  private closeFold(): void {
+    this.openFold = null;
+    this.el.foldPanel!.hidden = true;
+    this.el.sourceSummary!.setAttribute('aria-expanded', 'false');
+    this.el.reasonSummary!.setAttribute('aria-expanded', 'false');
   }
 
   getSummary(): string {
@@ -201,11 +241,11 @@ export class OverlayCard {
       return;
     }
     this.text += value;
-    const body = this.el.body as HTMLElement;
-    const atBottom = body.scrollHeight - body.scrollTop - body.clientHeight < 24;
-    const prev = body.scrollTop;
-    renderMarkdown(body, this.text);
-    body.scrollTop = atBottom ? body.scrollHeight : prev;
+    const thread = this.el.thread as HTMLElement;
+    const atBottom = thread.scrollHeight - thread.scrollTop - thread.clientHeight < 24;
+    const prev = thread.scrollTop;
+    renderMarkdown(this.el.body as HTMLElement, this.text);
+    thread.scrollTop = atBottom ? thread.scrollHeight : prev;
     this.scheduleReposition();
   }
 
@@ -214,7 +254,6 @@ export class OverlayCard {
     this.reasoning += value;
     this.el.reasonBody!.textContent = this.reasoning;
     this.el.reason!.hidden = false;
-    (this.el.reason as HTMLDetailsElement).open = true;
     this.scheduleReposition();
   }
 
@@ -232,7 +271,6 @@ export class OverlayCard {
       this.streamingTurn = null;
       this.setComposerEnabled(true);
     } else if (this.text) {
-      this.el.chat!.hidden = this.turns.length === 0;
       this.el.composer!.hidden = false;
       this.setComposerEnabled(true);
     }
@@ -271,8 +309,8 @@ export class OverlayCard {
     this.el.body!.classList.remove('sos-idle');
     this.el.error!.hidden = true;
     this.el.reasonBody!.textContent = '';
-    (this.el.reason as HTMLDetailsElement).open = false;
-    this.el.chat!.hidden = true;
+    this.el.reason!.hidden = true;
+    this.closeFold();
     this.editingIndex = null;
     this.el.chatLog!.textContent = '';
     this.el.composer!.hidden = true;
@@ -293,7 +331,6 @@ export class OverlayCard {
     this.busy = true;
     this.chatMode = true;
     this.el.error!.hidden = true;
-    this.el.chat!.hidden = false;
     this.el.composer!.hidden = false;
     this.turns.push({ role: 'user', content: question });
     this.turns.push({ role: 'assistant', content: '' });
@@ -314,8 +351,8 @@ export class OverlayCard {
     if (!last || last.role !== 'assistant') return;
     last.content += value;
     if (this.streamingTurn) this.streamingTurn.textContent = last.content;
-    const log = this.el.chatLog as HTMLElement;
-    log.scrollTop = log.scrollHeight;
+    const thread = this.el.thread as HTMLElement;
+    thread.scrollTop = thread.scrollHeight;
     this.scheduleReposition();
   }
 
@@ -360,7 +397,8 @@ export class OverlayCard {
       }
       log.appendChild(row);
     });
-    log.scrollTop = log.scrollHeight;
+    const thread = this.el.thread as HTMLElement;
+    thread.scrollTop = thread.scrollHeight;
   }
 
   private submitChat(): void {
@@ -426,11 +464,42 @@ export class OverlayCard {
   }
 
   private reposition(): void {
+    if (this.dragged) {
+      clampCard(this.host, this.el.card as HTMLElement);
+      return;
+    }
     placeCard(this.host, this.el.card as HTMLElement, this.rect, this.rect ? this.placeAbove : undefined);
   }
 
   private onResize(): void {
     this.reposition();
+  }
+
+  private onHeadMouseDown(e: MouseEvent): void {
+    if (e.button !== 0 || e.composedPath().includes(this.el.close!)) return;
+    this.dragged = true;
+    this.dragOrigin = {
+      x: e.clientX,
+      y: e.clientY,
+      left: parseFloat(this.host.style.left) || 0,
+      top: parseFloat(this.host.style.top) || 0,
+    };
+    e.preventDefault();
+    document.addEventListener('mousemove', this.onDragMove, true);
+    document.addEventListener('mouseup', this.onDragEnd, true);
+  }
+
+  private onDragMove(e: MouseEvent): void {
+    if (!this.dragOrigin) return;
+    this.host.style.left = `${this.dragOrigin.left + (e.clientX - this.dragOrigin.x)}px`;
+    this.host.style.top = `${this.dragOrigin.top + (e.clientY - this.dragOrigin.y)}px`;
+    clampCard(this.host, this.el.card as HTMLElement);
+  }
+
+  private onDragEnd(): void {
+    this.dragOrigin = null;
+    document.removeEventListener('mousemove', this.onDragMove, true);
+    document.removeEventListener('mouseup', this.onDragEnd, true);
   }
 
   private onKeydown(e: KeyboardEvent): void {
@@ -445,6 +514,8 @@ export class OverlayCard {
     document.removeEventListener('keydown', this.onKeydown, true);
     window.removeEventListener('resize', this.onResize, true);
     window.removeEventListener('mousedown', this.onDocMouseDown, true);
+    document.removeEventListener('mousemove', this.onDragMove, true);
+    document.removeEventListener('mouseup', this.onDragEnd, true);
     this.host.remove();
   }
 }

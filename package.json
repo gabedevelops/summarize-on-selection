@@ -1,6 +1,6 @@
 {
   "name": "summarize-on-select",
-  "version": "2.3.2",
+  "version": "2.3.3",
   "description": "Select text or a whole page, summarize it with your own AI model, then ask follow-up questions in an in-page overlay.",
   "private": true,
   "type": "module",

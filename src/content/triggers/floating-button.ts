@@ -5,7 +5,7 @@ import { applyStyles } from '../overlay/styles';
 
 const CSS = `
 :host { all: initial; }
-.b { position: fixed; z-index: 2147483646; }
+.b { position: fixed; left: 12px; top: 50%; transform: translateY(-50%); z-index: 2147483646; }
 button {
   display: flex; align-items: center; gap: 5px;
   font: 12px/1 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
@@ -48,16 +48,13 @@ export class FloatingButton {
     });
   }
 
-  showAt(rect: DOMRect): void {
+  show(): void {
     if (!this.host.isConnected) document.documentElement.appendChild(this.host);
-    const margin = 6;
-    const w = this.wrap.offsetWidth || 64;
-    const rtl = document.dir === 'rtl';
-    let left = rtl ? rect.left - w - margin : rect.right + margin;
-    left = Math.min(Math.max(margin, left), window.innerWidth - w - margin);
-    const top = Math.min(Math.max(margin, rect.top - 4), window.innerHeight - 40);
-    this.wrap.style.left = `${Math.round(left)}px`;
-    this.wrap.style.top = `${Math.round(top)}px`;
+    this.wrap.style.left = '12px';
+    this.wrap.style.right = 'auto';
+    this.wrap.style.top = '50%';
+    this.wrap.style.bottom = 'auto';
+    this.wrap.style.transform = 'translateY(-50%)';
   }
 
   hide(): void {

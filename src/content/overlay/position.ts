@@ -42,3 +42,19 @@ export function placeCard(
   host.style.left = `${Math.round(left)}px`;
   host.style.top = `${Math.round(top)}px`;
 }
+
+/** Keep a dragged card inside the viewport. */
+export function clampCard(host: HTMLElement, card: HTMLElement): void {
+  const cw = card.offsetWidth || 360;
+  const ch = card.offsetHeight || 180;
+  const left = Math.min(
+    Math.max(MARGIN, parseFloat(host.style.left) || 0),
+    Math.max(MARGIN, window.innerWidth - cw - MARGIN),
+  );
+  const top = Math.min(
+    Math.max(MARGIN, parseFloat(host.style.top) || 0),
+    Math.max(MARGIN, window.innerHeight - ch - MARGIN),
+  );
+  host.style.left = `${Math.round(left)}px`;
+  host.style.top = `${Math.round(top)}px`;
+}

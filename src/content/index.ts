@@ -119,7 +119,7 @@ function onMouseUp(e: MouseEvent): void {
   setTimeout(() => {
     if (overlay || !fbtn) return;
     const info = getSelectionInfo();
-    if (info.text.length >= MIN_CHARS && info.rect) fbtn.showAt(info.rect);
+    if (info.text.length >= MIN_CHARS) fbtn.show();
     else fbtn.hide();
   }, 0);
 }
