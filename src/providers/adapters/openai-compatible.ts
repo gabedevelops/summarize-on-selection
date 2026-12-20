@@ -11,6 +11,7 @@ import type {
   NormalizedDelta,
 } from '../types';
 import { parseOpenAISSE } from '../stream/openai-sse';
+import { conversationTurns } from '../conversation';
 
 export interface OpenAICompatOptions {
   id: ProviderId;
@@ -38,7 +39,7 @@ export function createOpenAICompatibleAdapter(opts: OpenAICompatOptions): Provid
         stream: true,
         messages: [
           { role: systemRole, content: req.system },
-          { role: 'user', content: req.user },
+          ...conversationTurns(req).map((turn) => ({ role: turn.role, content: turn.content })),
         ],
         [caps.maxTokensParam]: req.maxTokens ?? caps.defaultMaxTokens,
       };

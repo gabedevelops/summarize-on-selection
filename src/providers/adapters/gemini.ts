@@ -10,6 +10,7 @@ import type {
   NormalizedDelta,
 } from '../types';
 import { parseGeminiSSE } from '../stream/gemini-sse';
+import { conversationTurns } from '../conversation';
 
 const BASE = 'https://generativelanguage.googleapis.com/v1beta';
 
@@ -37,7 +38,10 @@ export const geminiAdapter: ProviderAdapter = {
       },
       body: {
         systemInstruction: { parts: [{ text: req.system }] },
-        contents: [{ role: 'user', parts: [{ text: req.user }] }],
+        contents: conversationTurns(req).map((turn) => ({
+          role: turn.role === 'assistant' ? 'model' : 'user',
+          parts: [{ text: turn.content }],
+        })),
         generationConfig,
       },
     };

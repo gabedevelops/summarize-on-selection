@@ -3,7 +3,7 @@
 //
 // Content <-> background Port protocol. One Port per overlay session.
 
-import type { ProviderId, ResponseLanguage, Compression } from '../providers/types';
+import type { ChatTurn, ProviderId, ResponseLanguage, Compression } from '../providers/types';
 
 export const PORT_NAME = 'sos-summarize';
 
@@ -27,6 +27,10 @@ export interface StartMsg {
   text: string;
   responseLanguage: ResponseLanguage;
   compression: Compression;
+  mode?: 'summarize' | 'chat';
+  summary?: string;
+  question?: string;
+  history?: ChatTurn[];
 }
 
 export type ClientMsg = StartMsg | { t: 'abort'; reqId: string } | { t: 'ping' };
@@ -46,5 +50,5 @@ export type ServerMsg =
 
 /** Simple runtime messages (non-streaming), e.g. triggers fired from background. */
 export type RuntimeMsg =
-  | { t: 'trigger-summarize'; source: 'hotkey' | 'context-menu' }
+  | { t: 'trigger-summarize'; source: 'hotkey' | 'context-menu' | 'page' }
   | { t: 'open-options' };

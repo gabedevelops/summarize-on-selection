@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Vova Orig
 
-import type { Compression, ResponseLanguage, SummarizeRequest } from '../providers/types';
+import type { ChatTurn, Compression, ResponseLanguage, SummarizeRequest } from '../providers/types';
 
 const BASE = [
   'You are a precise summarizer.',
@@ -34,4 +34,36 @@ export function buildPrompts(opts: PromptOptions): Pick<SummarizeRequest, 'syste
   const system = [BASE, LANGUAGE[opts.responseLanguage], COMPRESSION[opts.compression]].join('\n');
   const user = `Summarize the text between the <text> tags.\n<text>\n${opts.text}\n</text>`;
   return { system, user };
+}
+
+export interface ChatPromptOptions {
+  source: string;
+  summary: string;
+  question: string;
+  history: ChatTurn[];
+  responseLanguage: ResponseLanguage;
+}
+
+export function buildChatPrompts(
+  opts: ChatPromptOptions,
+): Pick<SummarizeRequest, 'system' | 'user' | 'history'> {
+  const system = [
+    'You answer follow-up questions about a source text and its summary.',
+    'Use the source and summary as the only evidence. Do NOT invent facts.',
+    'If the answer is not in the source or summary, say that it is not available there.',
+    'Keep answers concise and specific. Quote names, numbers, and dates when they matter.',
+    LANGUAGE[opts.responseLanguage],
+  ].join('\n');
+
+  const history = [
+    {
+      role: 'user' as const,
+      content: `Source text:\n<text>\n${opts.source}\n</text>\n\nSummary:\n${opts.summary}`,
+    },
+    { role: 'assistant' as const, content: opts.summary },
+    ...opts.history,
+    { role: 'user' as const, content: opts.question },
+  ];
+
+  return { system, user: opts.question, history };
 }

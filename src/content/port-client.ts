@@ -4,7 +4,7 @@
 import { browser } from '../lib/polyfill';
 import { PORT_NAME } from '../shared/messages';
 import type { ServerMsg, ErrorCode, StartMsg } from '../shared/messages';
-import type { ProviderId, ResponseLanguage, Compression } from '../providers/types';
+import type { ChatTurn, ProviderId, ResponseLanguage, Compression } from '../providers/types';
 import type { Runtime } from 'webextension-polyfill';
 
 export interface StartPayload {
@@ -13,6 +13,10 @@ export interface StartPayload {
   text: string;
   responseLanguage: ResponseLanguage;
   compression: Compression;
+  mode?: 'summarize' | 'chat';
+  summary?: string;
+  question?: string;
+  history?: ChatTurn[];
 }
 
 export interface PortHandlers {

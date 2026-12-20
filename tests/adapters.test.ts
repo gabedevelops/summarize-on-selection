@@ -89,6 +89,25 @@ describe('OpenAI-compatible thinking toggles', () => {
   });
 });
 
+describe('chat history', () => {
+  it('sends prior turns after the system prompt', () => {
+    const spec = resolveModelSpec('openai', 'gpt-4.1-mini');
+    const built = getAdapter('openai').buildRequest(
+      {
+        ...req,
+        history: [
+          { role: 'user', content: 'SRC' },
+          { role: 'assistant', content: 'SUM' },
+          { role: 'user', content: 'Q' },
+        ],
+      },
+      spec,
+      cfg,
+    ) as { body: { messages: { role: string; content: string }[] } };
+    expect(built.body.messages.map((m) => m.content)).toEqual(['SYS', 'SRC', 'SUM', 'Q']);
+  });
+});
+
 describe('registry integrity', () => {
   it('every model has an adapter and a recommended exists per non-custom provider', () => {
     for (const mdl of MODELS) {

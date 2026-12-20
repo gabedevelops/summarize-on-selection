@@ -311,7 +311,7 @@ function synthesizeCustomSpec(providerId: ProviderId, ov: ModelOverride): ModelS
   return {
     providerId,
     id: ov.modelId ?? '',
-    label: ov.label ?? 'Custom model',
+    label: ov.label?.trim() || ov.modelId?.trim() || 'Custom model',
     priceInputPerM: null,
     priceOutputPerM: null,
     capabilities: {

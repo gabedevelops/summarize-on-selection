@@ -8,9 +8,9 @@ import type { ClientMsg, ServerMsg, StartMsg } from '../shared/messages';
 import { getSettings, getProviderConfig, overrideKey } from '../shared/storage';
 import { resolveModelSpec } from '../providers/registry';
 import { getAdapter } from '../providers/adapters';
-import { buildPrompts } from '../shared/prompt';
+import { buildChatPrompts, buildPrompts } from '../shared/prompt';
 import { SosError, classifyHttp, normalizeError } from '../shared/errors';
-import { createLogger, getLogText, envHeader } from '../shared/debuglog';
+import { createLogger, getLogText, envHeader, redact } from '../shared/debuglog';
 import { startKeepalive } from './keepalive';
 import { originsFor, hasPermission, isSecureCustomUrl } from './permissions';
 
@@ -73,17 +73,33 @@ export function registerSessions(): void {
           throw new SosError('no_permission');
         }
 
-        const { system, user } = buildPrompts({
-          text: msg.text,
-          compression: msg.compression,
-          responseLanguage: msg.responseLanguage,
-        });
+        const chatMode = msg.mode === 'chat';
+        if (chatMode && !msg.question?.trim()) {
+          throw new SosError('bad_request', 'Ask a question about the summary.');
+        }
+        const chatPrompts = chatMode
+          ? buildChatPrompts({
+              source: msg.text,
+              summary: msg.summary ?? '',
+              question: msg.question!.trim(),
+              history: msg.history ?? [],
+              responseLanguage: msg.responseLanguage,
+            })
+          : null;
+        const { system, user } =
+          chatPrompts ??
+          buildPrompts({
+            text: msg.text,
+            compression: msg.compression,
+            responseLanguage: msg.responseLanguage,
+          });
         const caps = spec.capabilities;
         const adapter = getAdapter(msg.providerId);
         const built = adapter.buildRequest(
           {
             system,
             user,
+            history: chatPrompts?.history,
             temperature:
               override?.temperature !== undefined ? (override.temperature ?? undefined) : 0.3,
             maxTokens: override?.maxTokens ?? caps.defaultMaxTokens,
@@ -120,12 +136,13 @@ export function registerSessions(): void {
       } catch (e) {
         if (ac.signal.aborted) return;
         const { code, message } = normalizeError(e);
-        log(`error ${code}`, message);
+        const safeMessage = redact(message);
+        log(`error ${code}`, safeMessage);
         post({
           t: 'error',
           reqId: msg.reqId,
           code,
-          message,
+          message: safeMessage,
           debug: `${envHeader()}\n\n${getLogText()}`,
         });
       } finally {

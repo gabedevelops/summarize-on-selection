@@ -3,11 +3,13 @@
 
 import { browser } from '../lib/polyfill';
 import type { RuntimeMsg } from '../shared/messages';
-import { getSettings } from '../shared/storage';
+import { getSettings, overrideKey } from '../shared/storage';
 import type { Settings } from '../shared/storage';
 import { setLocale } from '../shared/i18n';
 import { resolveTheme } from '../shared/theme';
-import { getSelectionInfo, MIN_CHARS } from './selection';
+import { resolveModelSpec } from '../providers/registry';
+import type { ChatTurn } from '../providers/types';
+import { getPageText, getSelectionInfo, MIN_CHARS } from './selection';
 import { OverlayCard } from './overlay/overlay-card';
 import { FloatingButton } from './triggers/floating-button';
 import { PortClient } from './port-client';
@@ -27,26 +29,19 @@ function close(): void {
   session = null;
 }
 
+function modelLabel(settings: Settings): string {
+  const override = settings.overrides[overrideKey(settings.activeProviderId, settings.activeModelId)];
+  const spec = resolveModelSpec(settings.activeProviderId, settings.activeModelId, override);
+  if (spec.id) return spec.label && spec.label !== 'Custom model' ? spec.label : spec.id;
+  return override?.modelId?.trim() || spec.label;
+}
+
 async function open(text: string, rect: DOMRect | null): Promise<void> {
   close();
   fbtn?.hide();
   const settings = await getSettings();
   setLocale(settings.uiLanguage);
   const dir = document.dir === 'rtl' ? 'rtl' : 'ltr';
-
-  const card = new OverlayCard(resolveTheme(settings.theme), dir, {
-    onClose: close,
-    onRegenerate: () => {
-      if (!session) return;
-      overlay?.resetForRetry();
-      client?.abort();
-      client?.start(session.payload);
-    },
-    onOpenSettings: () => browser.runtime.sendMessage({ t: 'open-options' } as RuntimeMsg),
-  });
-  overlay = card;
-  card.mount(rect);
-  card.setSource(text);
 
   const payload: StartPayload = {
     providerId: settings.activeProviderId,
@@ -57,8 +52,20 @@ async function open(text: string, rect: DOMRect | null): Promise<void> {
   };
   session = { payload, rect };
 
+  const card = new OverlayCard(resolveTheme(settings.theme), dir, {
+    onClose: close,
+    onSummarize: () => startSummarize(),
+    onRegenerate: () => startSummarize(),
+    onChat: (question, history) => startChat(question, history),
+    onOpenSettings: () => browser.runtime.sendMessage({ t: 'open-options' } as RuntimeMsg),
+  });
+  overlay = card;
+  card.mount(rect);
+  card.setSource(text);
+  card.setModel(modelLabel(settings));
+
   client = new PortClient({
-    onAccepted: (label) => card.setModel(label),
+    onAccepted: (label) => card.setModel(label && label !== 'Custom model' ? label : modelLabel(settings)),
     onDelta: (v) => card.appendText(v),
     onReasoning: (v) => card.appendReasoning(v),
     onDone: () => card.done(),
@@ -66,12 +73,41 @@ async function open(text: string, rect: DOMRect | null): Promise<void> {
     onError: (code, message, debug) =>
       card.showError(code, message, debug, code === 'no_key' || code === 'no_permission'),
   });
-  client.start(payload);
+}
+
+function startSummarize(): void {
+  if (!session || !overlay || !client) return;
+  overlay.beginSummarize();
+  client.abort();
+  client.start({ ...session.payload, mode: 'summarize' });
+}
+
+function startChat(question: string, history: ChatTurn[]): void {
+  if (!session || !overlay || !client) return;
+  const summary = overlay.getSummary();
+  if (!summary) return;
+  const current = overlay.getChatHistory();
+  if (history.length < current.length) overlay.replaceChatFrom(history.length, question);
+  else overlay.beginChat(question);
+  client.abort();
+  client.start({
+    ...session.payload,
+    mode: 'chat',
+    summary,
+    question,
+    history,
+  });
 }
 
 function trigger(): void {
   const info = getSelectionInfo();
   if (info.text.length < MIN_CHARS) return;
+  void open(info.text, info.rect);
+}
+
+function triggerPage(): void {
+  const info = getPageText();
+  if (!info.text) return;
   void open(info.text, info.rect);
 }
 
@@ -130,7 +166,9 @@ if (!sosWindow.__sosLoaded) {
   sosWindow.__sosLoaded = true;
   browser.runtime.onMessage.addListener((raw: unknown) => {
     const msg = raw as RuntimeMsg;
-    if (msg.t === 'trigger-summarize') trigger();
+    if (msg.t !== 'trigger-summarize') return;
+    if (msg.source === 'page') triggerPage();
+    else trigger();
   });
   void init();
 }

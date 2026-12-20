@@ -10,6 +10,7 @@ import type {
   NormalizedDelta,
 } from '../types';
 import { parseAnthropicSSE } from '../stream/anthropic-sse';
+import { conversationTurns } from '../conversation';
 
 const BASE = 'https://api.anthropic.com';
 
@@ -24,7 +25,7 @@ export const anthropicAdapter: ProviderAdapter = {
       max_tokens: req.maxTokens ?? caps.defaultMaxTokens,
       system: req.system,
       stream: true,
-      messages: [{ role: 'user', content: req.user }],
+      messages: conversationTurns(req).map((turn) => ({ role: turn.role, content: turn.content })),
     };
     if (caps.supportsTemperature && typeof req.temperature === 'number') {
       body.temperature = req.temperature;

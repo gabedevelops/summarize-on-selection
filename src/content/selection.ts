@@ -22,3 +22,11 @@ export function getSelectionInfo(): SelectionInfo {
   }
   return { text, rect };
 }
+
+/** Visible page text for a whole-page summary. Prefers article/main when present. */
+export function getPageText(): SelectionInfo {
+  const preferred = document.querySelector('article, main, [role="main"]');
+  const root = (preferred instanceof HTMLElement ? preferred : document.body) ?? document.documentElement;
+  const text = (root.innerText || '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  return { text: text.slice(0, MAX_CHARS), rect: null };
+}

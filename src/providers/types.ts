@@ -78,10 +78,17 @@ export interface NormalizedDelta {
   value: string;
 }
 
+export interface ChatTurn {
+  role: 'user' | 'assistant';
+  content: string;
+}
+
 /** Normalized, provider-agnostic request handed to an adapter. */
 export interface SummarizeRequest {
   system: string;
   user: string;
+  /** Full conversation after the system prompt. When omitted, adapters send `user`. */
+  history?: ChatTurn[];
   temperature?: number;
   maxTokens?: number;
   reasoningEffort?: string;

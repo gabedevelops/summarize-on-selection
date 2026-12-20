@@ -1,7 +1,7 @@
 {
   "name": "summarize-on-select",
-  "version": "2.0.0",
-  "description": "Select text, summarize it with any AI model (OpenAI, Claude, Gemini, DeepSeek, Qwen, Grok, Mistral, OpenRouter) in an in-page overlay.",
+  "version": "2.3.0",
+  "description": "Select text or a whole page, summarize it with your own AI model, then ask follow-up questions in an in-page overlay.",
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
@@ -13,7 +13,8 @@
     "format": "prettier --write \"src/**/*.{ts,css,html}\"",
     "test": "vitest run",
     "test:watch": "vitest",
-    "package": "node build.mjs && node scripts/package.mjs"
+    "package": "node build.mjs && node scripts/package.mjs",
+    "package:source": "node scripts/source-package.mjs"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",

@@ -1,59 +1,77 @@
 # Summarize On Select
 
-Расширение для Chrome и Firefox: выделите текст на любой странице и получите краткую сводку от любой ИИ-модели прямо в оверлее на странице — без отдельного окна.
+Firefox and Chrome extension by Gabe Vaskevich (`personal@gabevaskevich.com`). Select text, or summarize the whole page, then read the result in an overlay and ask follow-up questions.
 
-## Возможности
+This repository is a maintained fork of [Belagum/summarize-on-select](https://github.com/Belagum/summarize-on-select). Public source: [github.com/gabedevelops/summarize-on-select](https://github.com/gabedevelops/summarize-on-select).
 
-- ✨ Выделите текст → саммари появляется в оверлее на странице (изолированный Shadow DOM, работает на любом сайте)
-- 🤖 Много провайдеров: **OpenAI (ChatGPT), Anthropic (Claude), Google (Gemini), DeepSeek, Qwen, xAI (Grok), Mistral, OpenRouter** и любой OpenAI-совместимый endpoint (Custom)
-- 🧮 Выбор модели из списка с ценами за 1М токенов; у каждого провайдера есть «Своя модель…» с расширенными настройками
-- ⌨️ Три триггера: горячая клавиша **Alt+N**, плавающая кнопка у выделения, пункт в контекстном меню
-- 🌐 Язык сводки: как в тексте / English / Русский (строго соблюдается в промпте)
-- 🗜️ Степень сжатия: слабое / среднее / сильное
-- 🌗 Светлая/тёмная тема (авто или вручную), интерфейс на RU/EN
-- 🔑 Ключи хранятся локально (`storage.local`) и отправляются только выбранному провайдеру
-- 🐞 Кнопка «Скопировать логи» при ошибке (логи с замаскированными ключами)
+## What it does
 
-## Установка
+1. Select text and use the floating button, **Alt+N**, or right-click **Summarize selection**.
+2. Or right-click **Summarize this page** to collect the page text.
+3. The overlay opens first and shows the model that will be used. Press **Summarize** to start.
+4. After the summary arrives, use the chat box to ask about the summary or the source. **Edit** puts a posted question back in the box. **Resend** sends the posted question again.
+
+Supported providers: OpenAI, Anthropic Claude, Google Gemini, DeepSeek, Qwen, xAI Grok, Mistral, OpenRouter, and any OpenAI-compatible custom endpoint.
+
+## Privacy and API keys
+
+API keys stay in local browser storage and are sent only to the provider you configured. The extension has no developer backend and does not log API keys.
+
+Read [PRIVACY.md](PRIVACY.md) for the full policy: [github.com/gabedevelops/summarize-on-select/blob/main/PRIVACY.md](https://github.com/gabedevelops/summarize-on-select/blob/main/PRIVACY.md).
+
+### How to verify that keys are not logged
+
+1. Open `src/shared/storage.ts`. Keys are saved with `storage.local`, not sync storage.
+2. Open `src/providers/adapters/`. Each adapter puts the key only on the request to the selected provider.
+3. Open `src/background/summarize-session.ts`. The debug log records the provider, model, URL, and HTTP status. It does not record headers or bodies.
+4. Open `src/shared/debuglog.ts`. `redact()` masks bearer tokens and key-shaped strings before a line is stored. Overlay error text uses the same redaction.
+5. Run `npm test`. `tests/debuglog.test.ts` checks that sample keys never appear in the copyable log.
+6. After installing, open the add-on debugger, summarize a page, and confirm the request goes only to your provider host.
+7. If a request fails, click **Copy logs**. The copied text should not contain your API key.
+
+## Install
 
 ### Firefox
-[Firefox Add-ons](https://addons.mozilla.org/en-US/firefox/addon/summarize-on-select/) или загрузка `summarize-on-select-firefox.zip` через `about:debugging`.
+
+Install from Firefox Add-ons after the listing is published, or load `summarize-on-select-firefox.zip` temporarily from `about:debugging`.
 
 ### Chrome
-1. Возьмите `summarize-on-select-chrome.zip` (из релиза или соберите сами) и распакуйте.
-2. `chrome://extensions/` → включите **Режим разработчика** → **Загрузить распакованное**.
 
-## Настройка
+1. Unzip `summarize-on-select-chrome.zip`.
+2. Open `chrome://extensions/`, enable Developer mode, and choose **Load unpacked**.
 
-1. Откройте настройки расширения.
-2. Выберите провайдера, вставьте API-ключ и нажмите **Сохранить и подключить** — браузер один раз запросит доступ к домену провайдера.
-3. Выберите модель, язык сводки и степень сжатия.
+## Setup
 
-## Использование
+1. Open the extension settings.
+2. Choose a provider, paste your API key, and click **Save & connect**.
+3. Choose a model, summary language, and compression level.
 
-Выделите текст → **Alt+N**, кнопка у выделения или ПКМ → «Суммировать выделение». Сводка стримится в оверлее; есть «Копировать», «Заново» и «Закрыть» (Esc).
-
-## Разработка
+## Development
 
 ```bash
 npm install
-npm run build      # сборка в dist/
-npm run package    # zip-сборки для Chrome и Firefox
-npm run dev        # пересборка по изменениям
+npm run build
+npm run package
 npm run typecheck && npm run lint && npm test
 ```
 
-Стек: TypeScript, esbuild, Manifest V3, `webextension-polyfill`. Архитектура: адаптеры провайдеров с описанием возможностей каждой модели (`src/providers`), стриминг через long-lived Port из service worker с отменой и keepalive (`src/background`), оверлей на Shadow DOM (`src/content`).
+`npm run package` writes `summarize-on-select-firefox.zip` and `summarize-on-select-chrome.zip`.
 
-## Безопасность
+### AMO source build
 
-- API-ключи хранятся локально в браузере, не синхронизируются и уходят только на API выбранного провайдера.
-- Доступ к доменам провайдеров запрашивается по мере необходимости (`optional_host_permissions`).
+Reviewers can rebuild the packaged add-on from this repository:
 
-## Лицензия
+- OS used for the published build: Windows 10
+- Node.js 24.12.0, npm 11.6.2
+- Commands:
 
-Apache-2.0 © 2025 Vova Orig. См. LICENSE и NOTICE.
+```bash
+npm ci
+npm run package
+```
 
-## Поддержка
+The Firefox package is `summarize-on-select-firefox.zip`. Built files are produced in `dist/` and `build/firefox/`.
 
-Issue в репозитории или [Telegram](https://t.me/ru_nl).
+## License
+
+Apache-2.0. Original work copyright 2025 Vova Orig. Fork maintenance copyright 2026 Gabe Vaskevich. See [LICENSE](LICENSE) and [NOTICE](NOTICE).

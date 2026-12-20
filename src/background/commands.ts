@@ -7,12 +7,16 @@ import { setLocale, t } from '../shared/i18n';
 import type { RuntimeMsg } from '../shared/messages';
 
 const MENU_ID = 'sos-summarize';
+const PAGE_MENU_ID = 'sos-summarize-page';
 
 function injectable(url?: string): boolean {
   return !!url && (/^https?:\/\//i.test(url) || /^file:\/\//i.test(url));
 }
 
-async function sendTrigger(tabId: number, source: 'hotkey' | 'context-menu'): Promise<void> {
+async function sendTrigger(
+  tabId: number,
+  source: 'hotkey' | 'context-menu' | 'page',
+): Promise<void> {
   const msg: RuntimeMsg = { t: 'trigger-summarize', source };
   try {
     await browser.tabs.sendMessage(tabId, msg);
@@ -39,6 +43,11 @@ export async function rebuildContextMenu(): Promise<void> {
   if (!settings.triggers.menu) return;
   try {
     browser.contextMenus.create({ id: MENU_ID, title: t('cm_summarize'), contexts: ['selection'] });
+    browser.contextMenus.create({
+      id: PAGE_MENU_ID,
+      title: t('cm_summarize_page'),
+      contexts: ['page', 'frame', 'selection'],
+    });
   } catch {
     /* ignore */
   }
@@ -54,8 +63,9 @@ export function registerCommands(): void {
   });
 
   browser.contextMenus?.onClicked.addListener(async (info, tab) => {
-    if (info.menuItemId !== MENU_ID || !tab?.id) return;
-    await sendTrigger(tab.id, 'context-menu');
+    if (!tab?.id) return;
+    if (info.menuItemId === MENU_ID) await sendTrigger(tab.id, 'context-menu');
+    else if (info.menuItemId === PAGE_MENU_ID) await sendTrigger(tab.id, 'page');
   });
 
   browser.storage.onChanged.addListener((changes, area) => {

@@ -16,7 +16,9 @@ function stamp(): string {
 export function redact(s: string): string {
   return s
     .replace(/(Bearer\s+)[\w.-]+/gi, '$1***')
-    .replace(/(sk-[A-Za-z0-9]{2})[\w-]+/g, '$1***')
+    .replace(/(sk-(?:ant-)?[A-Za-z0-9]{2})[\w-]+/g, '$1***')
+    .replace(/(AIza[0-9A-Za-z_-]{2})[0-9A-Za-z_-]+/g, '$1***')
+    .replace(/(xai-[A-Za-z0-9]{2})[\w-]+/g, '$1***')
     .replace(/([?&](?:key|api_key)=)[^&\s"']+/gi, '$1***')
     .replace(
       /("?(?:api[_-]?key|x-api-key|x-goog-api-key|authorization)"?\s*[:=]\s*"?)[^"\s,}]+/gi,

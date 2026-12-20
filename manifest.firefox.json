@@ -1,17 +1,18 @@
 {
   "manifest_version": 3,
   "name": "Summarize On Select",
-  "version": "2.0.0",
-  "description": "Select text and summarize it with any AI model (OpenAI, Claude, Gemini, DeepSeek, Qwen, Grok, Mistral, OpenRouter) in an in-page overlay.",
+  "version": "2.3.0",
+  "description": "Select text or a whole page, summarize it with your own AI model, then ask follow-up questions in an in-page overlay.",
+  "author": "Gabe Vaskevich",
   "browser_specific_settings": {
     "gecko": {
-      "id": "admin@belagum.ru",
+      "id": "personal@gabevaskevich.com",
       "strict_min_version": "140.0",
-      "data_collection_permissions": { "required": ["none"] }
+      "data_collection_permissions": { "required": ["websiteContent", "authenticationInfo"] }
     },
     "gecko_android": {
       "strict_min_version": "142.0",
-      "data_collection_permissions": { "required": ["none"] }
+      "data_collection_permissions": { "required": ["websiteContent", "authenticationInfo"] }
     }
   },
   "permissions": ["storage", "activeTab", "scripting", "tabs", "contextMenus"],

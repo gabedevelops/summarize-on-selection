@@ -159,6 +159,7 @@ function readOverride(): ModelOverride | null {
   const ov: ModelOverride = {};
   if (isCustom) {
     ov.modelId = els.customModel.value.trim();
+    ov.label = ov.modelId;
     ov.isReasoning = els.isReasoning.checked;
     ov.emitsReasoningContent = els.emitsReasoning.checked;
     if (els.extraBody.value.trim()) {
