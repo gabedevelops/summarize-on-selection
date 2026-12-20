@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Summarize On Selection",
-  "version": "2.3.1",
+  "version": "2.3.2",
   "description": "Select text or a whole page, summarize it with your own AI model, then ask follow-up questions in an in-page overlay.",
   "author": "Gabe Vaskevich",
   "browser_specific_settings": {
