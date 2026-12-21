@@ -3,7 +3,7 @@
 
 import { browser } from '../lib/polyfill';
 import type { RuntimeMsg } from '../shared/messages';
-import { getSettings, overrideKey } from '../shared/storage';
+import { getSettings, overrideKey, saveSettings } from '../shared/storage';
 import type { Settings } from '../shared/storage';
 import { setLocale } from '../shared/i18n';
 import { resolveTheme } from '../shared/theme';
@@ -58,11 +58,24 @@ async function open(text: string, rect: DOMRect | null): Promise<void> {
     onRegenerate: () => startSummarize(),
     onChat: (question, history) => startChat(question, history),
     onOpenSettings: () => browser.runtime.sendMessage({ t: 'open-options' } as RuntimeMsg),
+    onReasoningChange: (value) => {
+      void saveReasoning(settings.activeProviderId, settings.activeModelId, value);
+    },
   });
   overlay = card;
   card.mount(rect);
   card.setSource(text);
   card.setModel(modelLabel(settings));
+  const override = settings.overrides[overrideKey(settings.activeProviderId, settings.activeModelId)];
+  const spec = resolveModelSpec(settings.activeProviderId, settings.activeModelId, override);
+  const effortValues = spec.capabilities.reasoningEffort?.values?.length
+    ? [...spec.capabilities.reasoningEffort.values]
+    : ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
+  card.setReasoning(
+    effortValues,
+    override?.reasoningEffort ?? null,
+    spec.capabilities.reasoningEffort?.default ?? 'medium',
+  );
 
   client = new PortClient({
     onAccepted: (label) => card.setModel(label && label !== 'Custom model' ? label : modelLabel(settings)),
@@ -79,7 +92,7 @@ function startSummarize(): void {
   if (!session || !overlay || !client) return;
   overlay.beginSummarize();
   client.abort();
-  client.start({ ...session.payload, mode: 'summarize' });
+  client.start({ ...session.payload, mode: 'summarize', reasoningEffort: overlay.getReasoningEffort() });
 }
 
 function startChat(question: string, history: ChatTurn[]): void {
@@ -96,6 +109,21 @@ function startChat(question: string, history: ChatTurn[]): void {
     summary,
     question,
     history,
+    reasoningEffort: overlay.getReasoningEffort(),
+  });
+}
+
+async function saveReasoning(providerId: Settings['activeProviderId'], modelId: string, value: string): Promise<void> {
+  const settings = await getSettings();
+  const key = overrideKey(providerId, modelId);
+  const next = { ...settings.overrides[key] };
+  if (value) next.reasoningEffort = value;
+  else delete next.reasoningEffort;
+  await saveSettings({
+    overrides: {
+      ...settings.overrides,
+      [key]: next,
+    },
   });
 }
 

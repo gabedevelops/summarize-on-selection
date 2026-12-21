@@ -103,7 +103,8 @@ export function registerSessions(): void {
             temperature:
               override?.temperature !== undefined ? (override.temperature ?? undefined) : 0.3,
             maxTokens: override?.maxTokens ?? caps.defaultMaxTokens,
-            reasoningEffort: override?.reasoningEffort ?? caps.reasoningEffort?.default,
+            reasoningEffort:
+              msg.reasoningEffort || override?.reasoningEffort || caps.reasoningEffort?.default,
           },
           spec,
           cfg,

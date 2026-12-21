@@ -47,8 +47,8 @@ export function createOpenAICompatibleAdapter(opts: OpenAICompatOptions): Provid
       if (caps.supportsTemperature && typeof req.temperature === 'number') {
         body.temperature = req.temperature;
       }
-      if (caps.reasoningEffort && req.reasoningEffort) {
-        body[caps.reasoningEffort.param] = req.reasoningEffort;
+      if (req.reasoningEffort) {
+        body[caps.reasoningEffort?.param ?? 'reasoning_effort'] = req.reasoningEffort;
       }
       if (caps.includeUsage) {
         body.stream_options = { include_usage: true };

@@ -31,6 +31,7 @@ export interface StartMsg {
   summary?: string;
   question?: string;
   history?: ChatTurn[];
+  reasoningEffort?: string;
 }
 
 export type ClientMsg = StartMsg | { t: 'abort'; reqId: string } | { t: 'ping' };

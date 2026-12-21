@@ -46,7 +46,8 @@ body {
   cursor: pointer;
 }
 .menu-item:hover { background: var(--chip); }
-.menu-item svg { color: var(--muted); flex-shrink: 0; }
+.menu-item svg, .menu-item .menu-icon { color: var(--muted); flex-shrink: 0; }
+.menu-item .menu-icon { display: block; }
 .menu-item span { font-weight: 500; }
 .info {
   padding: 8px 12px 10px;

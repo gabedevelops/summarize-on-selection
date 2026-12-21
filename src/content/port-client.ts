@@ -17,6 +17,7 @@ export interface StartPayload {
   summary?: string;
   question?: string;
   history?: ChatTurn[];
+  reasoningEffort?: string;
 }
 
 export interface PortHandlers {

@@ -62,6 +62,7 @@ const buildOptions = {
   minify: !dev,
   legalComments: 'none',
   logLevel: 'info',
+  loader: { '.png': 'dataurl' },
   define: { 'process.env.NODE_ENV': JSON.stringify(dev ? 'development' : 'production') },
 };
 
