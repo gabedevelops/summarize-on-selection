@@ -6,6 +6,7 @@ import type { ChatTurn } from '../../providers/types';
 import type { ErrorCode } from '../../shared/messages';
 import { OVERLAY_CSS, applyStyles } from './styles';
 import { clampCard, placeCard, shouldPlaceAbove } from './position';
+import { visibleViewport } from '../viewport';
 import { renderMarkdown } from './markdown';
 import editIcon from '../../icons/edit.png';
 import gearIcon from '../../icons/gear.png';
@@ -94,6 +95,7 @@ export class OverlayCard {
   private placeAbove = false;
   private rafPending = false;
   private dragged = false;
+  private openedAt = 0;
   private dragOrigin: { x: number; y: number; left: number; top: number } | null = null;
   private resizeOrigin: {
     x: number;
@@ -216,9 +218,13 @@ export class OverlayCard {
 
   mount(rect: DOMRect | null): void {
     this.rect = rect;
-    if (rect) this.placeAbove = shouldPlaceAbove(rect, Math.min(window.innerHeight * 0.7, 640));
+    this.openedAt = Date.now();
+    const view = visibleViewport();
+    if (rect) this.placeAbove = shouldPlaceAbove(rect, Math.min(view.height * 0.7, 640));
     document.addEventListener('keydown', this.onKeydown, true);
     window.addEventListener('resize', this.onResize, true);
+    window.visualViewport?.addEventListener('resize', this.onResize);
+    window.visualViewport?.addEventListener('scroll', this.onResize);
     window.addEventListener('pointerdown', this.onDocMouseDown, true);
     (document.fullscreenElement ?? document.documentElement).appendChild(this.host);
     this.showIdle();
@@ -229,7 +235,7 @@ export class OverlayCard {
   private showIdle(): void {
     this.busy = false;
     this.chatMode = false;
-    this.el.body!.textContent = t('ov_ready');
+    this.el.body!.textContent = '';
     this.el.body!.classList.add('sos-idle');
     this.el.summarize!.hidden = false;
     this.el.regen!.hidden = true;
@@ -635,11 +641,15 @@ export class OverlayCard {
   }
 
   private reposition(): void {
+    const card = this.el.card as HTMLElement;
+    const view = visibleViewport();
+    card.style.maxWidth = `${Math.max(180, Math.round(view.width - 16))}px`;
+    card.style.maxHeight = `${Math.max(200, Math.round(view.height * 0.78))}px`;
     if (this.dragged) {
-      clampCard(this.host, this.el.card as HTMLElement);
+      clampCard(this.host, card);
       return;
     }
-    placeCard(this.host, this.el.card as HTMLElement, this.rect, this.rect ? this.placeAbove : undefined);
+    placeCard(this.host, card, this.rect, this.rect ? this.placeAbove : undefined);
   }
 
   private onResize(): void {
@@ -754,12 +764,16 @@ export class OverlayCard {
   }
 
   private onDocMouseDown(e: Event): void {
+    // The tap that opened the card can still deliver a trailing pointer event on mobile.
+    if (Date.now() - this.openedAt < 450) return;
     if (!e.composedPath().includes(this.host)) this.cb.onClose();
   }
 
   destroy(): void {
     document.removeEventListener('keydown', this.onKeydown, true);
     window.removeEventListener('resize', this.onResize, true);
+    window.visualViewport?.removeEventListener('resize', this.onResize);
+    window.visualViewport?.removeEventListener('scroll', this.onResize);
     window.removeEventListener('pointerdown', this.onDocMouseDown, true);
     this.onDragEnd();
     this.onResizeEnd();

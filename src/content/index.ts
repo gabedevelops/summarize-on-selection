@@ -10,6 +10,7 @@ import { resolveTheme } from '../shared/theme';
 import { resolveModelSpec } from '../providers/registry';
 import type { ChatTurn } from '../providers/types';
 import { getPageText, getSelectionInfo, MIN_CHARS } from './selection';
+import type { SelectionInfo } from './selection';
 import { OverlayCard } from './overlay/overlay-card';
 import { FloatingButton } from './triggers/floating-button';
 import { PortClient } from './port-client';
@@ -20,6 +21,12 @@ let client: PortClient | null = null;
 let session: { payload: StartPayload; rect: DOMRect | null } | null = null;
 let fbtn: FloatingButton | null = null;
 let buttonWired = false;
+let pendingSelection: SelectionInfo | null = null;
+let opening = false;
+let syncTimer: number | null = null;
+let pollTimer: number | null = null;
+let pollUntil = 0;
+let coarsePollTimer: number | null = null;
 
 function close(): void {
   client?.disconnect();
@@ -37,8 +44,17 @@ function modelLabel(settings: Settings): string {
 }
 
 async function open(text: string, rect: DOMRect | null): Promise<void> {
+  opening = true;
   close();
   fbtn?.hide();
+  try {
+    await openOverlay(text, rect);
+  } finally {
+    opening = false;
+  }
+}
+
+async function openOverlay(text: string, rect: DOMRect | null): Promise<void> {
   const settings = await getSettings();
   setLocale(settings.uiLanguage);
   const dir = document.dir === 'rtl' ? 'rtl' : 'ltr';
@@ -141,34 +157,119 @@ function triggerPage(): void {
 
 // ---- floating button -------------------------------------------------------
 
-function onMouseUp(e: MouseEvent): void {
-  if (overlay || !fbtn) return;
-  if (fbtn.contains(e.target)) return;
-  setTimeout(() => {
-    if (overlay || !fbtn) return;
-    const info = getSelectionInfo();
-    if (info.text.length >= MIN_CHARS) fbtn.show();
-    else fbtn.hide();
-  }, 0);
+function currentSelection(): SelectionInfo | null {
+  const live = getSelectionInfo();
+  if (live.text.length >= MIN_CHARS) return live;
+  if (pendingSelection && pendingSelection.text.length >= MIN_CHARS) return pendingSelection;
+  return null;
 }
 
-function onMouseDown(e: MouseEvent): void {
-  if (fbtn && !fbtn.contains(e.target)) fbtn.hide();
+function syncButton(): void {
+  if (overlay || opening || !fbtn) return;
+  const info = getSelectionInfo();
+  if (info.text.length >= MIN_CHARS) {
+    pendingSelection = info;
+    fbtn.show();
+    return;
+  }
+  // Keep the last selected text: a mobile tap can collapse the page selection
+  // before the TL;DR button reads it.
+  fbtn.hide();
+}
+
+function scheduleSync(delay = 80): void {
+  if (syncTimer != null) window.clearTimeout(syncTimer);
+  syncTimer = window.setTimeout(() => {
+    syncTimer = null;
+    syncButton();
+  }, delay);
+}
+
+function selectionIsActive(): boolean {
+  return getSelectionInfo().text.length >= MIN_CHARS;
+}
+
+function armSelectionPoll(): void {
+  // Long-press selection on Firefox Android can finish after the finger lifts,
+  // and handle drags can last longer than a couple of seconds.
+  pollUntil = Date.now() + 8000;
+  if (pollTimer != null) return;
+  const tick = (): void => {
+    syncButton();
+    if (!overlay && (Date.now() < pollUntil || selectionIsActive())) {
+      pollTimer = window.setTimeout(tick, 200);
+      return;
+    }
+    pollTimer = null;
+  };
+  pollTimer = window.setTimeout(tick, 200);
+}
+
+function startCoarsePoll(): void {
+  if (coarsePollTimer != null) return;
+  if (!window.matchMedia('(pointer: coarse)').matches) return;
+  // Older Firefox Android builds skip mouseup, touchend, and selectionchange.
+  coarsePollTimer = window.setInterval(() => {
+    if (!overlay && !opening) syncButton();
+  }, 300);
+}
+
+function stopCoarsePoll(): void {
+  if (coarsePollTimer == null) return;
+  window.clearInterval(coarsePollTimer);
+  coarsePollTimer = null;
+}
+
+function onSelectionSignal(): void {
+  scheduleSync();
+}
+
+function onPointerDown(e: Event): void {
+  if (!fbtn) return;
+  if (fbtn.containsEvent(e)) return;
+  fbtn.hide();
+  armSelectionPoll();
 }
 
 function setupButton(enabled: boolean): void {
   if (enabled && !buttonWired) {
     fbtn = new FloatingButton(() => {
-      const info = getSelectionInfo();
+      const info = currentSelection();
       fbtn?.hide();
-      if (info.text.length >= MIN_CHARS) void open(info.text, info.rect);
+      if (info) void open(info.text, info.rect);
+      pendingSelection = null;
     });
-    document.addEventListener('mouseup', onMouseUp, true);
-    document.addEventListener('mousedown', onMouseDown, true);
+    // Firefox Android often skips mouseup/touchend after a long-press selection.
+    // selectionchange covers current mobile Firefox; polling covers older builds.
+    document.addEventListener('selectionchange', onSelectionSignal);
+    document.addEventListener('mouseup', onSelectionSignal, true);
+    document.addEventListener('pointerup', onSelectionSignal, true);
+    document.addEventListener('touchend', onSelectionSignal, true);
+    document.addEventListener('touchcancel', onSelectionSignal, true);
+    document.addEventListener('contextmenu', onSelectionSignal, true);
+    document.addEventListener('pointerdown', onPointerDown, true);
+    document.addEventListener('touchstart', onPointerDown, { capture: true, passive: true });
+    window.visualViewport?.addEventListener('resize', onSelectionSignal);
+    window.visualViewport?.addEventListener('scroll', onSelectionSignal);
+    startCoarsePoll();
     buttonWired = true;
   } else if (!enabled && buttonWired) {
-    document.removeEventListener('mouseup', onMouseUp, true);
-    document.removeEventListener('mousedown', onMouseDown, true);
+    document.removeEventListener('selectionchange', onSelectionSignal);
+    document.removeEventListener('mouseup', onSelectionSignal, true);
+    document.removeEventListener('pointerup', onSelectionSignal, true);
+    document.removeEventListener('touchend', onSelectionSignal, true);
+    document.removeEventListener('touchcancel', onSelectionSignal, true);
+    document.removeEventListener('contextmenu', onSelectionSignal, true);
+    document.removeEventListener('pointerdown', onPointerDown, true);
+    document.removeEventListener('touchstart', onPointerDown, true);
+    window.visualViewport?.removeEventListener('resize', onSelectionSignal);
+    window.visualViewport?.removeEventListener('scroll', onSelectionSignal);
+    if (syncTimer != null) window.clearTimeout(syncTimer);
+    if (pollTimer != null) window.clearTimeout(pollTimer);
+    stopCoarsePoll();
+    syncTimer = null;
+    pollTimer = null;
+    pendingSelection = null;
     fbtn?.hide();
     fbtn = null;
     buttonWired = false;
@@ -179,6 +280,7 @@ async function init(): Promise<void> {
   const settings = await getSettings();
   setLocale(settings.uiLanguage);
   setupButton(settings.triggers.button);
+  syncButton();
   browser.storage.onChanged.addListener((changes, area) => {
     if (area !== 'sync' || !changes.settings) return;
     const s = changes.settings.newValue as Settings | undefined;

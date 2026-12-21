@@ -56,6 +56,8 @@ export const OVERLAY_CSS = `
 .sos-thread::-webkit-scrollbar, .sos-fold-panel::-webkit-scrollbar, .sos-body pre::-webkit-scrollbar { width: 0; height: 0; display: none; }
 .sos-body { padding: 12px; white-space: normal; word-break: break-word; }
 .sos-body.sos-idle { color: var(--muted); }
+.sos-body.sos-idle:empty { display: none; padding: 0; }
+.sos-summary:has(.sos-body.sos-idle:empty) { display: none; }
 .sos-body:not(.sos-idle):not(:empty) { margin: 0; padding: 10px 12px; background: var(--chip); border-radius: 16px; border-bottom-left-radius: 4px; }
 .sos-body p { margin: 0 0 8px; }
 .sos-body ul, .sos-body ol { margin: 0 0 8px; padding-left: 20px; }
