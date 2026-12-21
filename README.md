@@ -9,7 +9,7 @@ This repository is a maintained fork of [Belagum/summarize-on-select](https://gi
 1. Select text and use the floating button, **Alt+N**, or right-click **Summarize selection**.
 2. Or right-click **Summarize this page** to collect the page text.
 3. The overlay opens first and shows the model that will be used. Press **Summarize** to start.
-4. After the summary arrives, use the chat box to ask about the summary or the source. **Edit** puts a posted question back in the box. **Resend** sends the posted question again.
+4. After the summary arrives, use the chat box to ask about the summary or the source. Hover a posted question and use the pencil to edit it. If the text changed, the reply is sent again from that edited question.
 
 Supported providers: OpenAI, Anthropic Claude, Google Gemini, DeepSeek, Qwen, xAI Grok, Mistral, OpenRouter, and any OpenAI-compatible custom endpoint.
 

@@ -2,72 +2,64 @@
 /* Copyright 2026 Vova Orig */
 
 :root {
-  --bg: #f8f9fa;
-  --card: #ffffff;
-  --fg: #333333;
-  --hover: #f0f0f0;
-  --active: #e8e8e8;
-  --info-bg: #fff3cd;
-  --info-border: #ffeeba;
-  --info-fg: #856404;
-  --accent: #667eea;
-  --g1: #667eea;
-  --g2: #764ba2;
+  --bg: #ffffff;
+  --fg: #1f1f24;
+  --muted: #6b6f76;
+  --border: rgba(0, 0, 0, 0.12);
+  --chip: rgba(0, 0, 0, 0.06);
+  --accent: #6e2424;
 }
 html[data-theme='dark'] {
   --bg: #202124;
-  --card: #2d2e30;
   --fg: #e8eaed;
-  --hover: #3c3d3f;
-  --active: #4a4b4d;
-  --info-bg: #3d3000;
-  --info-border: #5a4600;
-  --info-fg: #f9ab00;
-  --accent: #8ab4f8;
-  --g1: #4a5fc1;
-  --g2: #5a3d82;
+  --muted: #9aa0a6;
+  --border: rgba(255, 255, 255, 0.14);
+  --chip: rgba(255, 255, 255, 0.12);
+  --accent: #c98989;
 }
 
 * { margin: 0; padding: 0; box-sizing: border-box; }
 body {
   width: 280px;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
+  font: 14px/1.5 system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
   background: var(--bg);
   color: var(--fg);
 }
+.popup-card { background: var(--bg); color: var(--fg); }
 .header {
-  background: linear-gradient(135deg, var(--g1) 0%, var(--g2) 100%);
-  padding: 20px 16px;
-  color: #fff;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
 }
-.header h1 { font-size: 16px; font-weight: 600; }
-.menu { padding: 8px 0; background: var(--card); }
+.header h1 { font-size: 14px; font-weight: 600; }
+.menu { padding: 6px; }
 .menu-item {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 12px 16px;
+  gap: 10px;
+  padding: 8px 10px;
   border: none;
-  background: var(--card);
+  border-radius: 8px;
+  background: transparent;
   color: var(--fg);
-  font-size: 14px;
+  font: inherit;
   cursor: pointer;
-  transition: background 0.15s;
 }
-.menu-item:hover { background: var(--hover); }
-.menu-item:active { background: var(--active); }
-.menu-item svg { color: var(--accent); flex-shrink: 0; }
+.menu-item:hover { background: var(--chip); }
+.menu-item svg { color: var(--muted); flex-shrink: 0; }
 .menu-item span { font-weight: 500; }
-.info { padding: 12px 16px; background: var(--info-bg); border-top: 1px solid var(--info-border); }
-.info p { font-size: 13px; color: var(--info-fg); text-align: center; }
+.info {
+  padding: 8px 12px 10px;
+  border-top: 1px solid var(--border);
+}
+.info p { font-size: 12px; color: var(--muted); text-align: center; }
 kbd {
   display: inline-block;
-  padding: 2px 6px;
-  font-family: Consolas, Monaco, monospace;
+  padding: 1px 6px;
+  font-family: ui-monospace, Consolas, monospace;
   font-size: 11px;
   color: var(--fg);
-  background: var(--hover);
-  border: 1px solid var(--info-border);
-  border-radius: 3px;
+  background: var(--chip);
+  border: 1px solid var(--border);
+  border-radius: 4px;
 }

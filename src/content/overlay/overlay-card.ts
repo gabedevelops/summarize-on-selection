@@ -45,7 +45,7 @@ const SKELETON = `
     </div>
     <div class="sos-composer" hidden>
       <textarea class="sos-chat-input" rows="2"></textarea>
-      <button class="sos-btn primary sos-chat-send" type="button"></button>
+      <button class="sos-chat-send" type="button"></button>
     </div>
     <div class="sos-foot">
       <button class="sos-btn primary sos-summarize" type="button"></button>
@@ -76,7 +76,8 @@ export class OverlayCard {
   private chatMode = false;
   private turns: ChatTurn[] = [];
   private streamingTurn: HTMLElement | null = null;
-  private editingIndex: number | null = null;
+  private editingTurn: HTMLElement | null = null;
+  private editingOriginal = '';
   private cb: OverlayCallbacks;
 
   constructor(theme: 'light' | 'dark', dir: 'ltr' | 'rtl', cb: OverlayCallbacks) {
@@ -130,7 +131,10 @@ export class OverlayCard {
     this.el.settings!.textContent = t('ov_open_settings');
     this.el.logs!.textContent = t('ov_copy_logs');
     this.el.close!.title = t('ov_close');
-    this.el.chatSend!.textContent = t('ov_chat_send');
+    this.el.chatSend!.innerHTML =
+      '<svg viewBox="0 0 12 14" aria-hidden="true"><path d="M1.2 1.1v11.8L11.2 7z" fill="currentColor"/></svg>';
+    this.el.chatSend!.title = t('ov_chat_send');
+    this.el.chatSend!.setAttribute('aria-label', t('ov_chat_send'));
     (this.el.chatInput as HTMLTextAreaElement).placeholder = t('ov_chat_placeholder');
 
     this.el.close!.addEventListener('click', () => this.cb.onClose());
@@ -155,7 +159,7 @@ export class OverlayCard {
     this.onDocMouseDown = this.onDocMouseDown.bind(this);
     this.onDragMove = this.onDragMove.bind(this);
     this.onDragEnd = this.onDragEnd.bind(this);
-    this.el.head!.addEventListener('mousedown', (e) => this.onHeadMouseDown(e as MouseEvent));
+    this.el.head!.addEventListener('pointerdown', (e) => this.onHeadPointerDown(e as PointerEvent));
   }
 
   mount(rect: DOMRect | null): void {
@@ -163,7 +167,7 @@ export class OverlayCard {
     if (rect) this.placeAbove = shouldPlaceAbove(rect, Math.min(window.innerHeight * 0.7, 640));
     document.addEventListener('keydown', this.onKeydown, true);
     window.addEventListener('resize', this.onResize, true);
-    window.addEventListener('mousedown', this.onDocMouseDown, true);
+    window.addEventListener('pointerdown', this.onDocMouseDown, true);
     (document.fullscreenElement ?? document.documentElement).appendChild(this.host);
     this.showIdle();
     this.reposition();
@@ -311,7 +315,8 @@ export class OverlayCard {
     this.el.reasonBody!.textContent = '';
     this.el.reason!.hidden = true;
     this.closeFold();
-    this.editingIndex = null;
+    this.editingTurn = null;
+    this.editingOriginal = '';
     this.el.chatLog!.textContent = '';
     this.el.composer!.hidden = true;
     this.el.summarize!.hidden = true;
@@ -330,6 +335,8 @@ export class OverlayCard {
   beginChat(question: string): void {
     this.busy = true;
     this.chatMode = true;
+    this.editingTurn = null;
+    this.editingOriginal = '';
     this.el.error!.hidden = true;
     this.el.composer!.hidden = false;
     this.turns.push({ role: 'user', content: question });
@@ -371,25 +378,14 @@ export class OverlayCard {
         actions.className = 'sos-turn-actions';
         const edit = document.createElement('button');
         edit.type = 'button';
-        edit.className = 'sos-btn sos-edit';
-        edit.textContent = t('ov_chat_edit');
-        edit.addEventListener('click', () => {
-          if (this.busy) return;
-          this.editingIndex = index;
-          const input = this.el.chatInput as HTMLTextAreaElement;
-          input.value = turn.content;
-          input.focus();
-        });
-        const resend = document.createElement('button');
-        resend.type = 'button';
-        resend.className = 'sos-btn sos-resend';
-        resend.textContent = t('ov_chat_resend');
-        resend.addEventListener('click', () => {
-          if (this.busy) return;
-          this.editingIndex = null;
-          this.cb.onChat(turn.content, this.turns.slice(0, index));
-        });
-        actions.append(edit, resend);
+        edit.className = 'sos-edit';
+        edit.title = t('ov_chat_edit');
+        edit.setAttribute('aria-label', t('ov_chat_edit'));
+        edit.innerHTML =
+          '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16.5V20h3.5L18.8 8.7l-3.5-3.5L4 16.5zm14.7-9.8a1 1 0 0 0 0-1.4l-1.9-1.9a1 1 0 0 0-1.4 0l-1.5 1.5 3.5 3.5 1.3-1.7z" fill="currentColor"/></svg>';
+        edit.addEventListener('pointerdown', (e) => e.preventDefault());
+        edit.addEventListener('click', () => this.startEdit(index, body));
+        actions.append(edit);
         row.append(body, actions);
       } else {
         row.append(body);
@@ -401,17 +397,69 @@ export class OverlayCard {
     thread.scrollTop = thread.scrollHeight;
   }
 
+  private startEdit(index: number, body: HTMLElement): void {
+    if (this.busy) return;
+    if (this.editingTurn && this.editingTurn !== body) this.cancelEdit();
+    this.editingTurn = body;
+    this.editingOriginal = this.turns[index]?.content ?? body.textContent ?? '';
+    body.contentEditable = 'true';
+    body.classList.add('sos-editing');
+    body.focus();
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        body.removeEventListener('keydown', onKey);
+        this.finishEdit(index, body);
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        body.removeEventListener('keydown', onKey);
+        this.cancelEdit();
+      }
+    };
+    body.addEventListener('keydown', onKey);
+    body.addEventListener(
+      'blur',
+      () => {
+        body.removeEventListener('keydown', onKey);
+        if (this.editingTurn === body) this.finishEdit(index, body);
+      },
+      { once: true },
+    );
+  }
+
+  private finishEdit(index: number, body: HTMLElement): void {
+    if (this.editingTurn !== body) return;
+    const next = (body.textContent ?? '').trim();
+    const original = this.editingOriginal;
+    this.editingTurn = null;
+    this.editingOriginal = '';
+    body.contentEditable = 'false';
+    body.classList.remove('sos-editing');
+    if (!next || next === original) {
+      body.textContent = original;
+      return;
+    }
+    this.turns[index]!.content = next;
+    body.textContent = next;
+    this.cb.onChat(next, this.turns.slice(0, index));
+  }
+
+  private cancelEdit(): void {
+    const body = this.editingTurn;
+    if (!body) return;
+    body.textContent = this.editingOriginal;
+    body.contentEditable = 'false';
+    body.classList.remove('sos-editing');
+    this.editingTurn = null;
+    this.editingOriginal = '';
+  }
+
   private submitChat(): void {
     if (this.busy || !this.text) return;
     const input = this.el.chatInput as HTMLTextAreaElement;
     const question = input.value.trim();
     if (!question) return;
-    if (this.editingIndex != null) {
-      const history = this.turns.slice(0, this.editingIndex);
-      this.editingIndex = null;
-      this.cb.onChat(question, history);
-      return;
-    }
     this.cb.onChat(question, this.getChatHistory());
   }
 
@@ -475,7 +523,7 @@ export class OverlayCard {
     this.reposition();
   }
 
-  private onHeadMouseDown(e: MouseEvent): void {
+  private onHeadPointerDown(e: PointerEvent): void {
     if (e.button !== 0 || e.composedPath().includes(this.el.close!)) return;
     this.dragged = true;
     this.dragOrigin = {
@@ -485,11 +533,17 @@ export class OverlayCard {
       top: parseFloat(this.host.style.top) || 0,
     };
     e.preventDefault();
-    document.addEventListener('mousemove', this.onDragMove, true);
-    document.addEventListener('mouseup', this.onDragEnd, true);
+    try {
+      this.el.head!.setPointerCapture(e.pointerId);
+    } catch {
+      /* Some touch pointers cannot be captured; window listeners still drag. */
+    }
+    window.addEventListener('pointermove', this.onDragMove, true);
+    window.addEventListener('pointerup', this.onDragEnd, true);
+    window.addEventListener('pointercancel', this.onDragEnd, true);
   }
 
-  private onDragMove(e: MouseEvent): void {
+  private onDragMove(e: PointerEvent): void {
     if (!this.dragOrigin) return;
     this.host.style.left = `${this.dragOrigin.left + (e.clientX - this.dragOrigin.x)}px`;
     this.host.style.top = `${this.dragOrigin.top + (e.clientY - this.dragOrigin.y)}px`;
@@ -498,24 +552,30 @@ export class OverlayCard {
 
   private onDragEnd(): void {
     this.dragOrigin = null;
-    document.removeEventListener('mousemove', this.onDragMove, true);
-    document.removeEventListener('mouseup', this.onDragEnd, true);
+    window.removeEventListener('pointermove', this.onDragMove, true);
+    window.removeEventListener('pointerup', this.onDragEnd, true);
+    window.removeEventListener('pointercancel', this.onDragEnd, true);
   }
 
   private onKeydown(e: KeyboardEvent): void {
-    if (e.key === 'Escape') this.cb.onClose();
+    if (e.key === 'Escape') {
+      if (this.editingTurn) {
+        this.cancelEdit();
+        return;
+      }
+      this.cb.onClose();
+    }
   }
 
-  private onDocMouseDown(e: MouseEvent): void {
+  private onDocMouseDown(e: Event): void {
     if (!e.composedPath().includes(this.host)) this.cb.onClose();
   }
 
   destroy(): void {
     document.removeEventListener('keydown', this.onKeydown, true);
     window.removeEventListener('resize', this.onResize, true);
-    window.removeEventListener('mousedown', this.onDocMouseDown, true);
-    document.removeEventListener('mousemove', this.onDragMove, true);
-    document.removeEventListener('mouseup', this.onDragEnd, true);
+    window.removeEventListener('pointerdown', this.onDocMouseDown, true);
+    this.onDragEnd();
     this.host.remove();
   }
 }

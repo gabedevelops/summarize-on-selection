@@ -9,10 +9,10 @@ const CSS = `
 button {
   display: flex; align-items: center; gap: 5px;
   font: 12px/1 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
-  background: #1f6feb; color: #fff; border: none; border-radius: 8px;
+  background: #6e2424; color: #fff; border: none; border-radius: 8px;
   padding: 6px 9px; cursor: pointer; box-shadow: 0 4px 14px rgba(0,0,0,.28);
 }
-button:hover { background: #1a5fd0; }
+button:hover { background: #5a1c1c; }
 svg { width: 14px; height: 14px; }
 `;
 
